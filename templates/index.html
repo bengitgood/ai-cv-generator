@@ -4,29 +4,238 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AI CV-generator</title>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
     <style>
-        body { font-family: sans-serif; max-width: 700px; margin: 40px auto; padding: 0 16px; }
-        textarea { width: 100%; height: 110px; padding: 10px; font-size: 16px; }
-        button { margin-top: 10px; padding: 10px 18px; font-size: 16px; cursor: pointer; }
-        .result { margin-top: 24px; padding: 16px; background: #f4f4f4; white-space: pre-wrap; border-radius: 6px; }
+        :root {
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text: #0f172a;
+            --muted: #475569;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --border: #e2e8f0;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            padding: 32px 16px;
+        }
+        .container {
+            max-width: 820px;
+            margin: 0 auto;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+        header h1 {
+            margin: 0 0 6px;
+            font-size: 2rem;
+            letter-spacing: -0.02em;
+        }
+        header p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 1.05rem;
+        }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 24px;
+            box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+            margin-bottom: 24px;
+        }
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+        textarea {
+            width: 100%;
+            min-height: 120px;
+            padding: 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 1rem;
+            resize: vertical;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+        }
+        .actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 16px;
+            align-items: center;
+        }
+        button {
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            padding: 12px 22px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s, transform 0.05s;
+        }
+        button:hover { background: var(--primary-hover); }
+        button:active { transform: translateY(1px); }
+        button:disabled { opacity: 0.7; cursor: wait; }
+        .btn-secondary {
+            background: #f8fafc;
+            color: var(--text);
+            border: 1px solid #cbd5e1;
+            padding: 8px 14px;
+            font-size: 0.9rem;
+        }
+        .btn-secondary:hover { background: #e2e8f0; }
+        .error {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+            padding: 14px 18px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        .cv-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 14px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .cv-toolbar span {
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--muted);
+        }
+        .toolbar-buttons { display: flex; gap: 8px; }
+        /* Stilmall för själva CV-dokumentet */
+        .cv-document {
+            padding: 8px 12px;
+        }
+        .cv-document h1 {
+            font-size: 1.85rem;
+            margin: 0 0 4px;
+            color: #0f172a;
+            border-bottom: 2px solid var(--primary);
+            padding-bottom: 8px;
+        }
+        .cv-document h2 {
+            font-size: 1.15rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--primary);
+            margin: 24px 0 10px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 4px;
+        }
+        .cv-document h3 {
+            font-size: 1.05rem;
+            margin: 14px 0 4px;
+        }
+        .cv-document p {
+            margin: 6px 0 10px;
+            color: #1e293b;
+        }
+        .cv-document ul {
+            margin: 6px 0 14px;
+            padding-left: 20px;
+        }
+        .cv-document li {
+            margin-bottom: 5px;
+            color: #1e293b;
+        }
+        .cv-document hr {
+            border: none;
+            border-top: 1px solid var(--border);
+            margin: 18px 0;
+        }
+        @media print {
+            body { background: #fff; padding: 0; }
+            header, .input-card, .cv-toolbar { display: none !important; }
+            .card { box-shadow: none; border: none; padding: 0; }
+        }
     </style>
 </head>
 <body>
-    <h1>AI CV-generator</h1>
-    <p>Skriv kort om din erfarenhet och vilken roll du söker:</p>
+    <div class="container">
+        <header>
+            <h1>AI CV-generator</h1>
+            <p>Beskriv din erfarenhet med egna ord så skapar AI:n ett färdigformaterat CV-utkast.</p>
+        </header>
 
-    <form method="POST">
-        <textarea name="info" placeholder="T.ex. Jag har jobbat 2 år i butik och söker jobb som kundtjänstmedarbetare..." required>{{ info }}</textarea>
-        <br>
-        <button type="submit">Skapa CV-utkast</button>
-    </form>
+        <div class="card input-card">
+            <form method="POST" id="cv-form">
+                <label for="user_input">Skriv kort om din erfarenhet, utbildning och vilken roll du söker:</label>
+                <textarea id="user_input" name="user_input" placeholder="T.ex. Jag har jobbat på ICA i 10 år som lagerarbetare, har B-körkort, kan flytande engelska och har 5 års erfarenhet som civilingenjör..." required>{{ user_input }}</textarea>
+                <div class="actions">
+                    <button type="submit" id="submit-btn">Skapa CV-utkast</button>
+                </div>
+            </form>
+        </div>
 
-    {% if error_msg %}
-    <div class="result" style="background: #ffe6e6; color: #900;">{{ error_msg }}</div>
-    {% endif %}
+        {% if error_message %}
+        <div class="error">{{ error_message }}</div>
+        {% endif %}
 
-    {% if cv_text %}
-    <div class="result">{{ cv_text }}</div>
-    {% endif %}
+        {% if cv_result %}
+        <div class="card">
+            <div class="cv-toolbar">
+                <span>Färdigt CV-utkast</span>
+                <div class="toolbar-buttons">
+                    <button type="button" class="btn-secondary" onclick="copyCV()">Kopiera text</button>
+                    <button type="button" class="btn-secondary" onclick="window.print()">Skriv ut / Spara PDF</button>
+                </div>
+            </div>
+            <div id="cv-rendered" class="cv-document"></div>
+            <textarea id="raw-markdown" style="display:none;">{{ cv_result }}</textarea>
+        </div>
+        {% endif %}
+    </div>
+
+    <script>
+        const form = document.getElementById("cv-form");
+        const btn = document.getElementById("submit-btn");
+        if (form && btn) {
+            form.addEventListener("submit", () => {
+                btn.disabled = true;
+                btn.textContent = "Skapar CV...";
+            });
+        }
+
+        const rawEl = document.getElementById("raw-markdown");
+        const renderedEl = document.getElementById("cv-rendered");
+        if (rawEl && renderedEl) {
+            const html = marked.parse(rawEl.value);
+            renderedEl.innerHTML = DOMPurify.sanitize(html);
+        }
+
+        function copyCV() {
+            const text = renderedEl ? renderedEl.innerText : "";
+            navigator.clipboard.writeText(text).then(() => {
+                const copyBtn = event.target;
+                const orig = copyBtn.textContent;
+                copyBtn.textContent = "Kopierat!";
+                setTimeout(() => copyBtn.textContent = orig, 2000);
+            });
+        }
+    </script>
 </body>
 </html>
