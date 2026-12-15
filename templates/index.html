@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI CV-generator</title>
+    <style>
+        body { font-family: sans-serif; max-width: 700px; margin: 40px auto; padding: 0 16px; }
+        textarea { width: 100%; height: 110px; padding: 10px; font-size: 16px; }
+        button { margin-top: 10px; padding: 10px 18px; font-size: 16px; cursor: pointer; }
+        .result { margin-top: 24px; padding: 16px; background: #f4f4f4; white-space: pre-wrap; border-radius: 6px; }
+    </style>
+</head>
+<body>
+    <h1>AI CV-generator</h1>
+    <p>Skriv kort om din erfarenhet och vilken roll du söker:</p>
+
+    <form method="POST">
+        <textarea name="info" placeholder="T.ex. Jag har jobbat 2 år i butik och söker jobb som kundtjänstmedarbetare..." required>{{ info }}</textarea>
+        <br>
+        <button type="submit">Skapa CV-utkast</button>
+    </form>
+
+    {% if error_msg %}
+    <div class="result" style="background: #ffe6e6; color: #900;">{{ error_msg }}</div>
+    {% endif %}
+
+    {% if cv_text %}
+    <div class="result">{{ cv_text }}</div>
+    {% endif %}
+</body>
+</html>

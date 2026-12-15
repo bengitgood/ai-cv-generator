@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI CV-generator</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; }
+    h1 { margin-bottom: .25rem; }
+    p.sub { color: #555; margin-top: 0; }
+    label { display: block; margin-top: 1rem; font-weight: 600; }
+    input, textarea, select { width: 100%; padding: .6rem; margin-top: .3rem; font: inherit; border: 1px solid #bbb; border-radius: 6px; }
+    textarea { min-height: 100px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    button { margin-top: 1.5rem; padding: .8rem 1.4rem; font: inherit; font-weight: 600; background: #2557d6; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
+    button:disabled { background: #8a9bc7; cursor: wait; }
+    #result { white-space: pre-wrap; background: #f5f6f8; border: 1px solid #ddd; border-radius: 6px; padding: 1.2rem; margin-top: 1.5rem; display: none; }
+    #error { color: #b00020; margin-top: 1rem; }
+    @media (max-width: 600px) { .row { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <h1>AI CV-generator</h1>
+  <p class="sub">Fyll i dina uppgifter så skriver AI:n ett färdigt CV åt dig.</p>
+
+  <form id="form">
+    <div class="row">
+      <div><label>Namn *<input id="name" required maxlength="100"></label></div>
+      <div><label>Önskad roll *<input id="job_title" required maxlength="100" placeholder="t.ex. Webbutvecklare"></label></div>
+    </div>
+    <div class="row">
+      <div><label>E-post<input id="email" type="email" maxlength="100"></label></div>
+      <div><label>Telefon<input id="phone" maxlength="50"></label></div>
+    </div>
+    <label>Arbetslivserfarenhet
+      <textarea id="experience" maxlength="3000" placeholder="Arbetsgivare, roll, årtal och vad du gjorde"></textarea>
+    </label>
+    <label>Utbildning
+      <textarea id="education" maxlength="2000" placeholder="Skola, program, årtal"></textarea>
+    </label>
+    <label>Färdigheter
+      <textarea id="skills" maxlength="1000" placeholder="t.ex. Python, kundservice, projektledning"></textarea>
+    </label>
+    <label>Språk på CV:t
+      <select id="language">
+        <option value="svenska">Svenska</option>
+        <option value="engelska">Engelska</option>
+      </select>
+    </label>
+    <button id="btn" type="submit">Generera CV</button>
+  </form>
+
+  <div id="error"></div>
+  <div id="result"></div>
+
+  <script>
+    const form = document.getElementById("form");
+    const btn = document.getElementById("btn");
+    const result = document.getElementById("result");
+    const error = document.getElementById("error");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      error.textContent = "";
+      result.style.display = "none";
+      btn.disabled = true;
+      btn.textContent = "Genererar...";
+
+      const ids = ["name", "job_title", "email", "phone", "experience", "education", "skills", "language"];
+      const data = {};
+      ids.forEach(id => data[id] = document.getElementById(id).value);
+
+      try {
+        const res = await fetch("/api/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data)
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.detail || "Något gick fel");
+        result.textContent = json.cv;   // textContent = säkert mot XSS
+        result.style.display = "block";
+      } catch (err) {
+        error.textContent = err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Generera CV";
+      }
+    });
+  </script>
+</body>
+</html>
