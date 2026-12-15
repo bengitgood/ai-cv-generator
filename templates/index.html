@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI CV-generator</title>
+    <title>AI CV- &amp; Brevgenerator</title>
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
     <style>
@@ -36,17 +36,24 @@
         .cv-document h1 { font-size: 1.85rem; margin: 0 0 4px; border-bottom: 2px solid var(--primary); padding-bottom: 8px; }
         .cv-document h2 { font-size: 1.15rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--primary); margin: 24px 0 10px; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
         .cv-document ul { margin: 6px 0 14px; padding-left: 20px; }
-        @media print { body { background: #fff; padding: 0; } header, .input-card, .cv-toolbar { display: none !important; } .card { box-shadow: none; border: none; padding: 0; } }
+        @media print { body { background: #fff; padding: 0; } header, .input-card, .cv-toolbar { display: none !important; } .card { box-shadow: none; border: none; padding: 0; page-break-after: always; } }
     </style>
 </head>
 <body>
     <div class="container">
         <header>
-            <h1>AI CV-generator</h1>
-            <p>Fyll i dina uppgifter, välj inriktning och låt AI:n skapa ett färdigformaterat CV.</p>
+            <h1>AI CV- &amp; Brevgenerator</h1>
+            <p>Skapa ett färdigformaterat CV och personligt brev anpassat efter rollen du söker.</p>
         </header>
         <div class="card input-card">
             <form method="POST" id="cv-form">
+                <div class="section-title">Vad vill du skapa?</div>
+                <div class="chip-group">
+                    <label class="chip"><input type="radio" name="output_type" value="both" {% if form_data.output_type == "both" %}checked{% endif %}><span>CV + Personligt brev</span></label>
+                    <label class="chip"><input type="radio" name="output_type" value="cv" {% if form_data.output_type == "cv" %}checked{% endif %}><span>Endast CV</span></label>
+                    <label class="chip"><input type="radio" name="output_type" value="letter" {% if form_data.output_type == "letter" %}checked{% endif %}><span>Endast Personligt brev</span></label>
+                </div>
+
                 <div class="section-title">1. Kontaktuppgifter (valfritt)</div>
                 <div class="grid-2">
                     <div class="field"><label for="full_name">För- och efternamn</label><input type="text" id="full_name" name="full_name" placeholder="T.ex. Anna Andersson" value="{{ form_data.full_name }}"></div>
@@ -54,53 +61,83 @@
                     <div class="field"><label for="email">E-postadress</label><input type="email" id="email" name="email" placeholder="T.ex. anna@exempel.se" value="{{ form_data.email }}"></div>
                     <div class="field"><label for="phone">Telefonnummer</label><input type="text" id="phone" name="phone" placeholder="T.ex. 070-123 45 67" value="{{ form_data.phone }}"></div>
                 </div>
-                <div class="section-title">2. Sökt roll &amp; Bransch</div>
-                <div class="field" style="margin-bottom: 14px;"><label for="target_role">Vilken tjänst eller roll söker du?</label><input type="text" id="target_role" name="target_role" placeholder="T.ex. Projektkoordinator, Lageransvarig eller Systemutvecklare" value="{{ form_data.target_role }}"></div>
+
+                <div class="section-title">2. Sökt roll, företag &amp; bransch</div>
+                <div class="grid-2">
+                    <div class="field"><label for="target_role">Vilken tjänst söker du?</label><input type="text" id="target_role" name="target_role" placeholder="T.ex. Projektkoordinator eller Lageransvarig" value="{{ form_data.target_role }}"></div>
+                    <div class="field"><label for="company_name">Företag (valfritt, för brevet)</label><input type="text" id="company_name" name="company_name" placeholder="T.ex. ICA Gruppen eller Volvo" value="{{ form_data.company_name }}"></div>
+                </div>
                 <div class="chip-group">
                     {% for item in ["Allmän / Blandad", "Administration & Kontor", "Logistik & Lager", "Service & Butik", "IT & Tech", "Teknik & Ingenjör", "Ledarskap & Projekt"] %}
                     <label class="chip"><input type="radio" name="industry" value="{{ item }}" {% if form_data.industry == item %}checked{% endif %}><span>{{ item }}</span></label>
                     {% endfor %}
                 </div>
-                <div class="section-title">3. Tonläge på CV:t</div>
+
+                <div class="section-title">3. Tonläge</div>
                 <div class="chip-group">
                     {% for t in ["Professionell & Balanserad", "Resultatinriktad & Säljande", "Kort & Koncis"] %}
                     <label class="chip"><input type="radio" name="tone" value="{{ t }}" {% if form_data.tone == t %}checked{% endif %}><span>{{ t }}</span></label>
                     {% endfor %}
                 </div>
+
                 <div class="section-title">4. Snabbval för meriter</div>
                 <div class="chip-group">
                     {% for perk in ["B-körkort", "Flytande svenska", "Flytande engelska", "Truckkort", "Personal- / Ledarskapsansvar", "God datorvana / Office"] %}
                     <label class="chip"><input type="checkbox" name="highlights" value="{{ perk }}" {% if perk in form_data.highlights %}checked{% endif %}><span>+ {{ perk }}</span></label>
                     {% endfor %}
                 </div>
+
                 <div class="section-title">5. Din erfarenhet och utbildning</div>
                 <div class="field"><textarea id="user_input" name="user_input" placeholder="Beskriv dina tidigare jobb, hur länge du arbetat där, dina viktigaste arbetsuppgifter och eventuell utbildning..." required>{{ form_data.user_input }}</textarea></div>
-                <div style="margin-top: 18px;"><button type="submit" id="submit-btn">Skapa CV-utkast</button></div>
+                <div style="margin-top: 18px;"><button type="submit" id="submit-btn">Generera utkast</button></div>
             </form>
         </div>
+
         {% if error_message %}<div class="error">{{ error_message }}</div>{% endif %}
+
         {% if cv_result %}
         <div class="card">
             <div class="cv-toolbar">
                 <span>Färdigt CV-utkast</span>
                 <div>
-                    <button type="button" class="btn-secondary" onclick="copyCV(this)">Kopiera text</button>
+                    <button type="button" class="btn-secondary" onclick="copyText('cv-rendered', this)">Kopiera CV</button>
                     <button type="button" class="btn-secondary" onclick="window.print()">Skriv ut / Spara PDF</button>
                 </div>
             </div>
             <div id="cv-rendered" class="cv-document"></div>
-            <textarea id="raw-markdown" style="display:none;">{{ cv_result }}</textarea>
+            <textarea id="raw-cv" style="display:none;">{{ cv_result }}</textarea>
+        </div>
+        {% endif %}
+
+        {% if letter_result %}
+        <div class="card">
+            <div class="cv-toolbar">
+                <span>Personligt brev</span>
+                <div>
+                    <button type="button" class="btn-secondary" onclick="copyText('letter-rendered', this)">Kopiera brev</button>
+                </div>
+            </div>
+            <div id="letter-rendered" class="cv-document"></div>
+            <textarea id="raw-letter" style="display:none;">{{ letter_result }}</textarea>
         </div>
         {% endif %}
     </div>
+
     <script>
         const form = document.getElementById("cv-form"), btn = document.getElementById("submit-btn");
-        if (form && btn) form.addEventListener("submit", () => { btn.disabled = true; btn.textContent = "Skapar CV..."; });
-        const rawEl = document.getElementById("raw-markdown"), renderedEl = document.getElementById("cv-rendered");
-        if (rawEl && renderedEl) renderedEl.innerHTML = DOMPurify.sanitize(marked.parse(rawEl.value));
-        function copyCV(el) {
-            navigator.clipboard.writeText(renderedEl ? renderedEl.innerText : "").then(() => {
-                const orig = el.textContent; el.textContent = "Kopierat!"; setTimeout(() => el.textContent = orig, 2000);
+        if (form && btn) form.addEventListener("submit", () => { btn.disabled = true; btn.textContent = "Skapar dokument..."; });
+
+        function renderMarkdown(rawId, targetId) {
+            const rawEl = document.getElementById(rawId), targetEl = document.getElementById(targetId);
+            if (rawEl && targetEl) targetEl.innerHTML = DOMPurify.sanitize(marked.parse(rawEl.value));
+        }
+        renderMarkdown("raw-cv", "cv-rendered");
+        renderMarkdown("raw-letter", "letter-rendered");
+
+        function copyText(targetId, btnEl) {
+            const el = document.getElementById(targetId);
+            navigator.clipboard.writeText(el ? el.innerText : "").then(() => {
+                const orig = btnEl.textContent; btnEl.textContent = "Kopierat!"; setTimeout(() => btnEl.textContent = orig, 2000);
             });
         }
     </script>
