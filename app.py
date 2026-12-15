@@ -1,10 +1,34 @@
 import os
+import time
 from flask import Flask, render_template, request
 from google import genai
 from google.genai.errors import APIError
 
 app = Flask(__name__)
 client = genai.Client()
+
+MODEL_NAME = "gemini-3.5-flash-lite"
+
+
+def generate_cv_with_retry(prompt: str, max_attempts: int = 3) -> str:
+    last_error = None
+    for attempt in range(1, max_attempts + 1):
+        try:
+            response = client.models.generate_content(
+                model=MODEL_NAME,
+                contents=prompt,
+            )
+            if response.text:
+                return response.text
+            raise RuntimeError("Tomt svar från AI-modellen.")
+        except APIError as e:
+            last_error = e
+            if getattr(e, "code", None) == 503 and attempt < max_attempts:
+                time.sleep(attempt * 1.5)
+                continue
+            raise
+    raise last_error
+
 
 @app.route("/", methods=["GET", "POST"])
 def index():
@@ -23,14 +47,10 @@ def index():
                 f"Användarens information:\n{user_input}"
             )
             try:
-                response = client.models.generate_content(
-                    model="gemini-3.5-flash-lite",
-                    contents=prompt,
-                )
-                cv_result = response.text
+                cv_result = generate_cv_with_retry(prompt)
             except APIError as e:
                 if getattr(e, "code", None) == 503:
-                    error_message = "AI-tjänsten är tillfälligt överbelastad (503). Vänta några sekunder och försök igen."
+                    error_message = "AI-tjänsten är tillfälligt överbelastad (503) trots nya försök. Vänta några sekunder och försök igen."
                 else:
                     error_message = f"Ett API-fel uppstod: {e}"
             except Exception as e:
@@ -42,6 +62,7 @@ def index():
         user_input=user_input,
         error_message=error_message,
     )
+
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000, debug=False)
